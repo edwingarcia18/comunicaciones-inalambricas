@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RUIDO·NF — Banco de pruebas de estudio</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/x-icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#0A0E13">
+<style>
+  :root{
+    --bg:#0A0E13;
+    --bg-panel:#10151C;
+    --bg-panel-2:#161C25;
+    --bg-panel-3:#1B222C;
+    --grid:#1D2733;
+    --grid-strong:#28323F;
+    --text:#E7ECF2;
+    --text-dim:#8A97A6;
+    --text-faint:#5B6674;
+    --teal:#5EEAD4;
+    --teal-dim:#2C6B63;
+    --noise:#FB7185;
+    --noise-dim:#6B2C36;
+    --amber:#F5C518;
+    --magenta:#F472B6;
+    --green:#34D399;
+    --line:rgba(231,236,242,0.09);
+    --line-strong:rgba(231,236,242,0.16);
+    --chanbar-bg:rgba(10,14,19,0.88);
+    --font-mono: ui-monospace, "SF Mono", "Cascadia Code", "Roboto Mono", Consolas, "Liberation Mono", monospace;
+    --font-sans: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --radius: 3px;
+  }
+  html[data-theme="light"]{
+    --bg:#F5F7F9;
+    --bg-panel:#FFFFFF;
+    --bg-panel-2:#EEF1F5;
+    --bg-panel-3:#E6EAF0;
+    --grid:#E2E7EC;
+    --grid-strong:#CBD3DC;
+    --text:#161B22;
+    --text-dim:#4A5568;
+    --text-faint:#8592A1;
+    --teal:#0E9488;
+    --teal-dim:#BFEDE7;
+    --noise:#D6304B;
+    --noise-dim:#F7C3CC;
+    --amber:#9C7A00;
+    --magenta:#B23372;
+    --green:#0E9A63;
+    --line:rgba(22,27,34,0.10);
+    --line-strong:rgba(22,27,34,0.20);
+    --chanbar-bg:rgba(245,247,249,0.88);
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto;}
+    *{animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important;}
+  }
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--font-sans);
+    line-height:1.55;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 42px 42px;
+    background-attachment: fixed;
+    transition: background-color .25s ease, color .25s ease;
+  }
+  body, .chanbar, .card, .converter, .converter-top, .conv-io, .conv-steps, .ladder-inputs input, .ladder-inputs select,
+  .ex-tab, .ex-panel, .ex-statement, .stepitem, .stephead, .sheet, .sheet-row, .sheet-cell, footer, .formula,
+  section, .btn, .chan-btn, .theme-toggle, .compare .box, .mode-btn{
+    transition: background-color .25s ease, border-color .25s ease, color .25s ease;
+  }
+  a{color:inherit;}
+  ::selection{background:var(--amber); color:#141414;}
+
+  .wrap{max-width:1080px; margin:0 auto; padding:0 24px;}
+
+  /* ---------- Focus ---------- */
+  a:focus-visible, button:focus-visible, input:focus-visible, [tabindex]:focus-visible{
+    outline:2px solid var(--amber);
+    outline-offset:2px;
+  }
+
+  /* ---------- Top channel nav ---------- */
+  .chanbar{
+    position:sticky; top:0; z-index:50;
+    background:var(--chanbar-bg);
+    backdrop-filter: blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  .chanbar-inner{
+    max-width:1080px; margin:0 auto; padding:0 24px;
+    display:flex; align-items:center; gap:2px;
+    height:52px; overflow-x:auto;
+  }
+  .chan-btn.back-btn{color:var(--teal);}
+  .brand-icon{height:28px; width:28px; display:block; flex-shrink:0; color:var(--text);}
+  .brand-link{display:flex; align-items:center; padding-right:14px; margin-right:10px; border-right:1px solid var(--line); transition:opacity .15s ease;}
+  a.brand-link:hover{opacity:.75;}
+  .chanbar-logo{
+    font-family:var(--font-mono); font-size:12px; letter-spacing:.08em;
+    color:var(--teal); white-space:nowrap; padding-right:16px; margin-right:8px;
+    border-right:1px solid var(--line);
+    display:flex; align-items:center; gap:6px;
+  }
+  .chanbar-logo .dot{width:6px; height:6px; border-radius:50%; background:var(--green); box-shadow:0 0 6px var(--green);}
+  .chan-btn{
+    font-family:var(--font-mono); font-size:11px; letter-spacing:.05em;
+    color:var(--text-dim); background:transparent; border:1px solid transparent;
+    padding:7px 11px; border-radius:var(--radius); white-space:nowrap; cursor:pointer;
+    text-decoration:none; text-transform:uppercase;
+  }
+  .chan-btn:hover{color:var(--text); border-color:var(--line-strong);}
+  .chan-btn.active{color:var(--bg); background:var(--teal); border-color:var(--teal);}
+  .theme-toggle{margin-left:auto; flex-shrink:0; display:flex; align-items:center; gap:7px; font-family:var(--font-mono); font-size:11px; letter-spacing:.05em; color:var(--text-dim); background:transparent; border:1px solid var(--line-strong); padding:7px 11px; border-radius:var(--radius); white-space:nowrap; cursor:pointer; text-transform:uppercase;}
+  .theme-toggle:hover{color:var(--text); border-color:var(--teal);}
+  .theme-toggle-icon{display:flex; line-height:0;}
+  .theme-toggle-icon svg{display:block;}
+
+  /* ---------- Hero ---------- */
+  .hero{padding:64px 0 40px; position:relative;}
+  .eyebrow{
+    font-family:var(--font-mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--text-faint); display:flex; align-items:center; gap:10px; margin-bottom:18px;
+  }
+  .eyebrow::before{content:""; width:22px; height:1px; background:var(--text-faint);}
+  h1.title{
+    font-family:var(--font-mono); font-weight:700; letter-spacing:-0.01em;
+    font-size:clamp(30px, 5.4vw, 54px); line-height:1.04; margin:0 0 16px;
+  }
+  h1.title .sub{display:block; color:var(--text-dim); font-weight:500; font-size:0.4em; letter-spacing:.06em; margin-top:12px;}
+  .hero p.lede{max-width:560px; color:var(--text-dim); font-size:16px; margin:0 0 28px;}
+
+  .scope{
+    margin-top:8px;
+    border:1px solid var(--line-strong);
+    background:linear-gradient(180deg,#0C1117,#090C10);
+    border-radius:6px;
+    padding:18px 18px 14px;
+    position:relative;
+    overflow:hidden;
+  }
+  .scope-head{display:flex; justify-content:space-between; align-items:center; font-family:var(--font-mono); font-size:10px; letter-spacing:.08em; color:var(--text-faint); margin-bottom:8px;}
+  .scope-head .rec{display:flex; align-items:center; gap:6px;}
+  .scope-head .rec .rdot{width:6px; height:6px; border-radius:50%; background:var(--noise); animation:blink 1.6s infinite;}
+  @keyframes blink{0%,45%{opacity:1;} 50%,95%{opacity:.25;} 100%{opacity:1;}}
+  svg.trace{display:block; width:100%; height:auto;}
+  .trace-noise{stroke:var(--noise); stroke-width:1.4; fill:none; opacity:.85;}
+  .trace-signal{stroke:var(--teal); stroke-width:2.4; fill:none; filter:drop-shadow(0 0 5px rgba(94,234,212,.45));}
+  .scope-legend{display:flex; gap:22px; margin-top:10px; font-family:var(--font-mono); font-size:11px; color:var(--text-dim);}
+  .scope-legend span{display:flex; align-items:center; gap:7px;}
+  .swatch{width:14px; height:2px; display:inline-block;}
+
+  .hero-actions{display:flex; gap:12px; margin-top:22px; flex-wrap:wrap;}
+  .btn{
+    font-family:var(--font-mono); font-size:12px; letter-spacing:.04em;
+    padding:11px 18px; border-radius:var(--radius); text-decoration:none;
+    display:inline-flex; align-items:center; gap:8px; cursor:pointer; border:1px solid var(--line-strong);
+    background:var(--bg-panel-2); color:var(--text);
+  }
+  .btn.primary{background:var(--teal); color:#08141B; border-color:var(--teal); font-weight:700;}
+  .btn:hover{border-color:var(--teal);}
+  .btn.primary:hover{filter:brightness(1.08);}
+
+  /* ---------- Section shell ---------- */
+  section{padding:72px 0; border-top:1px solid var(--line);}
+  .sec-head{display:flex; align-items:baseline; gap:14px; margin-bottom:8px; flex-wrap:wrap;}
+  .sec-num{font-family:var(--font-mono); color:var(--teal); font-size:13px;}
+  .sec-title{font-family:var(--font-mono); font-size:clamp(20px,3vw,28px); font-weight:700; margin:0;}
+  .sec-desc{color:var(--text-dim); max-width:640px; margin:14px 0 36px; font-size:15px;}
+
+  /* ---------- Cards / grid ---------- */
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+  .grid3{display:grid; grid-template-columns:repeat(3,1fr); gap:16px;}
+  @media (max-width:760px){ .grid2, .grid3{grid-template-columns:1fr;} }
+
+  .card{
+    background:var(--bg-panel); border:1px solid var(--line); border-radius:6px; padding:22px;
+  }
+  .card h3{
+    font-family:var(--font-mono); font-size:14px; margin:0 0 10px; letter-spacing:.02em;
+    display:flex; align-items:center; gap:8px;
+  }
+  .card p{color:var(--text-dim); font-size:14px; margin:0;}
+  .tag{
+    display:inline-block; font-family:var(--font-mono); font-size:10px; letter-spacing:.06em;
+    padding:2px 7px; border-radius:20px; text-transform:uppercase; border:1px solid currentColor;
+  }
+  .tag.teal{color:var(--teal);}
+  .tag.noise{color:var(--noise);}
+
+  /* formula block */
+  .formula{
+    font-family:var(--font-mono); background:var(--bg-panel-3); border:1px solid var(--line);
+    border-left:3px solid var(--teal); border-radius:4px; padding:14px 16px; margin:14px 0;
+    font-size:15px; overflow-x:auto; white-space:nowrap;
+  }
+  .formula.alt{border-left-color:var(--amber);}
+  .formula.mag{border-left-color:var(--magenta);}
+  .formula .cap{display:block; font-family:var(--font-sans); font-size:12px; color:var(--text-dim); margin-top:8px; white-space:normal;}
+
+  .varlist{list-style:none; margin:10px 0 0; padding:0; font-size:13.5px; color:var(--text-dim);}
+  .varlist li{padding:5px 0; border-bottom:1px dashed var(--line);}
+  .varlist li:last-child{border-bottom:none;}
+  .varlist b{color:var(--text); font-family:var(--font-mono); font-weight:600;}
+
+  /* ---------- Boltzmann triple card ---------- */
+  .kcard{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:12px;}
+  .kcell{background:var(--bg-panel-3); border:1px solid var(--line); border-radius:4px; padding:12px; text-align:center;}
+  .kcell .val{font-family:var(--font-mono); color:var(--amber); font-size:14px;}
+  .kcell .lbl{font-family:var(--font-mono); font-size:10px; color:var(--text-faint); margin-top:4px; letter-spacing:.04em;}
+  @media (max-width:600px){.kcard{grid-template-columns:1fr;}}
+
+  /* ---------- Figura de ruido diagram ---------- */
+  .fdiag{display:flex; align-items:center; justify-content:center; gap:0; margin:26px 0; flex-wrap:wrap;}
+  .fdiag .io{font-family:var(--font-mono); font-size:12px; color:var(--text-dim); text-align:center; width:110px;}
+  .fdiag .amp{
+    width:0; height:0; border-top:38px solid transparent; border-bottom:38px solid transparent;
+    border-left:64px solid var(--bg-panel-3); position:relative; filter:drop-shadow(0 0 0 var(--line-strong));
+  }
+  .fdiag .amp::after{content:"F"; position:absolute; left:-44px; top:-13px; font-family:var(--font-mono); font-weight:700; color:var(--teal); font-size:16px;}
+  .fdiag .arrow{width:36px; height:2px; background:var(--line-strong); position:relative;}
+  .fdiag .arrow::after{content:""; position:absolute; right:0; top:-4px; border:5px solid transparent; border-left-color:var(--line-strong);}
+
+  .compare{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:18px;}
+  @media (max-width:600px){.compare{grid-template-columns:1fr;}}
+  .compare .box{border:1px solid var(--line); border-radius:4px; padding:14px 16px; font-family:var(--font-mono); font-size:13px;}
+  .compare .box.good{border-color:var(--teal-dim); background:rgba(94,234,212,.05);}
+  .compare .box.bad{border-color:var(--noise-dim); background:rgba(251,113,133,.05);}
+  .compare .box .h{font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-dim); margin-bottom:6px;}
+
+  /* ---------- Converter (signature) ---------- */
+  .converter{
+    border:1px solid var(--line-strong); border-radius:8px; background:var(--bg-panel);
+    padding:0; overflow:hidden;
+  }
+  .converter-top{
+    display:flex; justify-content:space-between; align-items:center; padding:14px 20px;
+    border-bottom:1px solid var(--line); background:var(--bg-panel-2);
+  }
+  .converter-top .mode-switch{display:flex; gap:6px;}
+  .mode-btn{
+    font-family:var(--font-mono); font-size:11px; letter-spacing:.03em; text-transform:uppercase;
+    background:transparent; border:1px solid var(--line-strong); color:var(--text-dim);
+    padding:6px 12px; border-radius:20px; cursor:pointer; white-space:nowrap;
+  }
+  .mode-btn.active{background:var(--amber); border-color:var(--amber); color:#141414; font-weight:700;}
+  @media (max-width:520px){
+    .converter-top{flex-direction:column; align-items:flex-start; gap:10px;}
+  }
+
+  .converter-body{padding:26px 24px 30px; display:grid; grid-template-columns:1fr auto 1fr; gap:18px; align-items:center;}
+  @media (max-width:700px){.converter-body{grid-template-columns:1fr; }}
+  .conv-io{background:var(--bg-panel-3); border:1px solid var(--line); border-radius:6px; padding:18px;}
+  .conv-io label{display:block; font-family:var(--font-mono); font-size:10px; color:var(--text-faint); letter-spacing:.06em; text-transform:uppercase; margin-bottom:10px;}
+  .conv-io .inputrow{display:flex; align-items:baseline; gap:8px;}
+  .conv-io input[type=number]{
+    width:100%; background:transparent; border:none; color:var(--teal); font-family:var(--font-mono);
+    font-size:28px; font-weight:700; padding:0; outline:none;
+  }
+  .conv-io .unit{font-family:var(--font-mono); color:var(--text-dim); font-size:14px;}
+  .conv-io.out .unit, .conv-io.out input{color:var(--amber);}
+  .conv-center{display:flex; flex-direction:column; align-items:center; gap:6px; font-family:var(--font-mono); color:var(--text-dim); font-size:11px;}
+  .conv-center .eq{font-size:22px; color:var(--teal);}
+  @media (max-width:700px){.conv-center{flex-direction:row; justify-content:center;} .conv-center .eq{transform:rotate(90deg);}}
+
+  .conv-steps{
+    margin:0 24px 26px; padding:16px 18px; background:var(--bg-panel-3); border:1px solid var(--line);
+    border-left:3px solid var(--amber); border-radius:4px; font-family:var(--font-mono); font-size:13.5px; color:var(--text-dim);
+  }
+  .conv-steps .step{padding:4px 0;}
+  .conv-steps .step b{color:var(--text);}
+
+  .ladder-wrap{margin:26px 24px 28px; border-top:1px dashed var(--line); padding-top:24px;}
+  .ladder-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;}
+  .ladder-head h4{font-family:var(--font-mono); font-size:13px; margin:0; color:var(--text-dim); text-transform:uppercase; letter-spacing:.05em;}
+  .ladder-inputs{display:flex; gap:8px; align-items:center;}
+  .ladder-inputs input{
+    width:110px; background:var(--bg-panel-3); border:1px solid var(--line-strong); color:var(--text);
+    font-family:var(--font-mono); font-size:14px; padding:8px 10px; border-radius:4px;
+  }
+  .ladder-inputs select{
+    background:var(--bg-panel-3); border:1px solid var(--line-strong); color:var(--text);
+    font-family:var(--font-mono); font-size:13px; padding:8px 10px; border-radius:4px;
+  }
+  .ladder{display:flex; flex-direction:column; gap:6px;}
+  .lrow{
+    display:grid; grid-template-columns:70px 1fr 90px 1fr; gap:10px; align-items:center;
+    font-family:var(--font-mono); font-size:13px; padding:8px 10px; border-radius:4px; border:1px solid transparent;
+  }
+  .lrow.active{background:rgba(245,197,24,.08); border-color:rgba(245,197,24,.35);}
+  .lrow .u{color:var(--text-faint);}
+  .lrow .v{color:var(--teal); text-align:right;}
+  .lrow .du{color:var(--text-faint);}
+  .lrow .dv{color:var(--amber); text-align:right;}
+  @media (max-width:560px){.lrow{grid-template-columns:44px 1fr 60px 1fr; font-size:11px;}}
+
+  /* ---------- Exercises ---------- */
+  .ex-tabs{display:flex; gap:8px; margin-bottom:26px; flex-wrap:wrap;}
+  .ex-tab{
+    font-family:var(--font-mono); font-size:12px; padding:10px 16px; border-radius:6px 6px 0 0;
+    border:1px solid var(--line); border-bottom:none; background:var(--bg-panel); color:var(--text-dim); cursor:pointer;
+  }
+  .ex-tab.active{color:var(--bg); background:var(--teal); border-color:var(--teal);}
+  .ex-panel{display:none; border:1px solid var(--line); border-radius:0 6px 6px 6px; background:var(--bg-panel); padding:26px;}
+  .ex-panel.active{display:block;}
+  .ex-statement{
+    font-size:14.5px; color:var(--text); background:var(--bg-panel-3); border:1px solid var(--line);
+    border-radius:4px; padding:16px 18px; margin-bottom:22px;
+  }
+  .ex-statement b{color:var(--amber);}
+
+  .stepper{display:flex; flex-direction:column; gap:10px;}
+  .stepitem{border:1px solid var(--line); border-radius:6px; overflow:hidden; background:var(--bg-panel-2);}
+  .stephead{
+    display:flex; align-items:center; gap:12px; padding:14px 16px; cursor:pointer; user-select:none;
+  }
+  .stephead .num{
+    font-family:var(--font-mono); font-size:12px; width:26px; height:26px; border-radius:50%;
+    border:1px solid var(--line-strong); display:flex; align-items:center; justify-content:center; flex-shrink:0; color:var(--text-dim);
+  }
+  .stepitem.done .stephead .num{background:var(--teal); border-color:var(--teal); color:#08141B;}
+  .stephead .stitle{font-size:14px; font-weight:600; flex:1;}
+  .stephead .chev{color:var(--text-faint); transition:transform .2s;}
+  .stepitem.open .chev{transform:rotate(90deg);}
+  .stepbody{max-height:0; overflow:hidden; transition:max-height .28s ease;}
+  .stepbody-in{padding:0 18px 18px 58px;}
+  .stepbody-in p{color:var(--text-dim); font-size:14px; margin:0 0 10px;}
+  .result-box{
+    margin-top:22px; padding:18px 20px; border:1px solid var(--teal-dim); border-radius:6px;
+    background:rgba(94,234,212,.06); font-family:var(--font-mono); font-size:15px; color:var(--teal);
+    display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+  }
+  .result-box .lbl{font-size:11px; color:var(--text-dim); text-transform:uppercase; letter-spacing:.06em; font-family:var(--font-mono);}
+
+  .ex-controls{display:flex; gap:10px; margin-top:18px;}
+  .ex-controls button{
+    font-family:var(--font-mono); font-size:12px; background:var(--bg-panel-3); color:var(--text-dim);
+    border:1px solid var(--line-strong); padding:9px 14px; border-radius:4px; cursor:pointer;
+  }
+  .ex-controls button:hover{color:var(--text); border-color:var(--teal);}
+
+  /* ---------- Cheat sheet ---------- */
+  .sheet{border:1px solid var(--line); border-radius:6px; overflow:hidden;}
+  .sheet-row{display:grid; grid-template-columns:1fr 1.4fr; border-top:1px solid var(--line);}
+  .sheet-row:first-child{border-top:none;}
+  @media (max-width:640px){.sheet-row{grid-template-columns:1fr;}}
+  .sheet-cell{padding:14px 18px; font-size:13.5px;}
+  .sheet-cell.f{font-family:var(--font-mono); color:var(--teal); background:var(--bg-panel); border-right:1px solid var(--line);}
+  .sheet-cell.d{color:var(--text-dim); background:var(--bg-panel-2);}
+  @media (max-width:640px){.sheet-cell.f{border-right:none; border-bottom:1px solid var(--line);}}
+
+  footer{padding:0 0 60px;}
+  footer .wrap{display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; padding-top:26px; border-top:1px solid var(--line);}
+  footer p{font-family:var(--font-mono); font-size:11px; color:var(--text-faint); margin:0;}
+
+  .kbd{font-family:var(--font-mono); background:var(--bg-panel-3); border:1px solid var(--line-strong); border-radius:4px; padding:1px 6px; font-size:12px;}
+
+  h2.legacy{display:none;}
+</style>
+</head>
+<body>
+
+<nav class="chanbar" aria-label="Navegación de secciones">
+  <div class="chanbar-inner">
+    <a class="brand-link" href="index.html" aria-label="Volver al portafolio" title="Volver al portafolio"><svg class="brand-icon" viewBox="0 0 720 720" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M335 135 324 141 312 152 304 165 300 179 300 193 305 209 313 221 318 226 330 234 150 689 212 689 212 687 358 567 361 567 507 687 507 689 569 689 389 234 401 226 406 221 413 211 416 204 419 193 419 179 415 165 407 152 399 144 384 135 370 131 349 131ZM285 505 311 524 314 528 259 574 258 572 276 527 282 509ZM359 318 361 319 368 339 388 387 389 392 409 440 410 445 453 551 454 556 461 572 460 574 308 449ZM502 95 456 130 463 137 471 149 477 163 480 178 480 194 476 212 468 228 456 242 502 277 504 277 510 271 518 260 531 234 538 207 539 174 538 173 538 165 536 155 529 133 516 109 510 101 504 95ZM215 95 209 101 201 112 188 138 181 165 180 198 181 199 181 207 183 217 190 239 203 263 209 271 215 277 217 277 263 242 256 235 248 223 242 209 239 194 239 178 243 160 251 144 263 130 217 95ZM594 30 549 66 557 75 572 96 578 106 591 134 596 150 599 165 600 198 599 199 598 213 594 229 585 252 577 267 564 287 546 309 590 345 603 331 618 311 637 279 637 277 645 261 652 240 657 218 658 202 659 201 659 171 658 170 657 154 653 135 646 113 641 101 625 71 606 44ZM125 30 113 44 94 71 88 81 73 113 66 135 62 154 61 170 60 171 60 201 61 202 61 211 66 237 78 271 88 291 104 316 118 334 126 342 170 306 162 297 147 276 141 266 128 238 123 222 120 207 119 174 120 173 121 159 125 143 134 120 142 105 155 85 173 63Z"/></svg></a>
+    <a class="chan-btn back-btn" href="index.html">&larr; Portafolio</a>
+    <span class="chanbar-logo"><span class="dot"></span>RUIDO·NF</span>
+    <a class="chan-btn" href="#fundamentos">Fundamentos</a>
+    <a class="chan-btn" href="#termico">Ruido térmico</a>
+    <a class="chan-btn" href="#figuraf">Figura F</a>
+    <a class="chan-btn" href="#conversor">Conversor</a>
+    <a class="chan-btn" href="#ejercicios">Ejercicios</a>
+    <a class="chan-btn" href="#resumen">Resumen</a>
+    <button type="button" id="themeToggle" class="theme-toggle" aria-pressed="false" aria-label="Cambiar entre modo claro y oscuro">
+      <span class="theme-toggle-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M13.2 9.1A5.6 5.6 0 0 1 6.9 2.8a5.6 5.6 0 1 0 6.3 6.3z"/></svg></span><span class="theme-toggle-label">Oscuro</span>
+    </button>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">clase3_wireless_Ruido_1_Ruido_NF</div>
+    <h1 class="title">SEÑAL / RUIDO
+      <span class="sub">Banco de pruebas para estudiar ruido, figura de ruido (NF) y conversión dB ⇄ adimensional</span>
+    </h1>
+    <p class="lede">Cada bloque incluye la teoría, la fórmula y —lo más importante— el desarrollo paso a paso de los tres ejercicios de clase, más una calculadora en vivo para dejar de dudar entre multiplicar o sumar decibeles.</p>
+
+    <div class="scope">
+      <div class="scope-head">
+        <span>CH1 · SEÑAL+RUIDO — 6.0s/div</span>
+        <span class="rec"><span class="rdot"></span>LIVE</span>
+      </div>
+      <svg class="trace" viewBox="0 0 900 160" preserveAspectRatio="none" role="img" aria-label="Señal deseada limpia superpuesta a ruido aleatorio">
+        <path id="noiseTrace" class="trace-noise" d=""></path>
+        <path id="signalTrace" class="trace-signal" d=""></path>
+      </svg>
+      <div class="scope-legend">
+        <span><i class="swatch" style="background:var(--teal)"></i>Señal deseada</span>
+        <span><i class="swatch" style="background:var(--noise)"></i>Ruido</span>
+      </div>
+    </div>
+
+    <div class="hero-actions">
+      <a class="btn primary" href="#conversor">Abrir conversor dB ⇄ lineal</a>
+      <a class="btn" href="#ejercicios">Ir a los ejercicios resueltos</a>
+    </div>
+  </div>
+</header>
+
+<!-- ================= FUNDAMENTOS ================= -->
+<section id="fundamentos">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">01</span><h2 class="sec-title">Qué es el ruido</h2></div>
+    <p class="sec-desc">Señal eléctrica indeseada que interfiere la señal de interés. Es una perturbación aleatoria, siempre presente, sin relación con la señal transmitida — por eso en el osciloscopio de arriba nunca desaparece, solo cambia de forma.</p>
+
+    <div class="grid2">
+      <div class="card">
+        <h3><span class="tag teal">Correlacionado</span></h3>
+        <p>Involucra a la señal: existe <b style="color:var(--text)">solo cuando hay señal</b>. Ejemplos: distorsión armónica, intermodulación.</p>
+      </div>
+      <div class="card">
+        <h3><span class="tag noise">No correlacionado</span></h3>
+        <p>Presente <b style="color:var(--text)">independientemente</b> de si hay señal.</p>
+        <p style="margin-top:8px;">▸ Externo: atmosférico, solar, cósmico, hecho por el hombre<br>▸ Interno: térmico, de disparo, de tránsito</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= RUIDO TÉRMICO ================= -->
+<section id="termico">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">02</span><h2 class="sec-title">Ruido térmico</h2></div>
+    <p class="sec-desc">Asociado a la materia con temperatura absoluta &gt; 0 K. Los electrones cercanos al límite del átomo se mueven de forma aleatoria y espontánea, generando voltajes intermitentes de media cero. El ruido liberado en una carga acoplada es <b style="color:var(--text)">independiente de la resistencia</b>.</p>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>Densidad espectral de potencia</h3>
+        <div class="formula">S<sub>n</sub>(f) = kT / 2 ≡ N₀/2, &nbsp;−∞ &lt; f &lt; ∞<span class="cap">Couch, ec. 8.11 — plana en todo el espectro (ruido blanco)</span></div>
+      </div>
+      <div class="card">
+        <h3>Potencia total de ruido</h3>
+        <div class="formula">N₀ = kT &nbsp;→&nbsp; N = N₀·B<span class="cap">Couch, ec. 8.12–8.13 — N₀ = potencia por Hz; B = ancho de banda</span></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <h3>Constante de Boltzmann, en las tres unidades que vas a necesitar</h3>
+      <div class="kcard">
+        <div class="kcell"><div class="val">1.37×10⁻²³</div><div class="lbl">W·s/K</div></div>
+        <div class="kcell"><div class="val">−228.6</div><div class="lbl">dBW·s/K</div></div>
+        <div class="kcell"><div class="val">−198.6</div><div class="lbl">dBm·s/K ★ la que usarás en el Ejercicio 3</div></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <h3>Relación señal a ruido (SNR)</h3>
+      <div class="formula">SNR = S[W] / N[W]<span class="cap">Proporción entre la potencia de la señal de interés y la potencia del ruido que la corrompe</span></div>
+      <div class="formula alt">SNR(dB) = 10·log₁₀( S[W] / N[W] )<span class="cap">Forma logarítmica — usa el conversor de la sección 04 para no perderte con las unidades</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FIGURA DE RUIDO ================= -->
+<section id="figuraf">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">03</span><h2 class="sec-title">Figura de ruido (F)</h2></div>
+    <p class="sec-desc">Los amplificadores u otros elementos activos añaden más ruido del que entra. F representa el incremento de ruido a la salida, referenciado a la entrada.</p>
+
+    <div class="fdiag">
+      <div class="io">SNR<sub>in</sub></div>
+      <div class="arrow"></div>
+      <div class="amp"></div>
+      <div class="arrow"></div>
+      <div class="io">SNR<sub>out</sub></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="formula">F = SNR<sub>in</sub> / SNR<sub>out</sub></div>
+        <div class="formula alt">F(dB) = SNR<sub>in</sub>(dB) − SNR<sub>out</sub>(dB)<span class="cap">En dB, la división del mundo lineal se vuelve resta</span></div>
+      </div>
+      <div class="compare">
+        <div class="box good"><div class="h">Amplificador ideal</div>F = 1 &nbsp;·&nbsp; SNR<sub>in</sub> = SNR<sub>out</sub></div>
+        <div class="box bad"><div class="h">Amplificador real</div>F &gt; 1 &nbsp;·&nbsp; SNR<sub>in</sub> &gt; SNR<sub>out</sub></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <h3>Ruido total de un receptor real</h3>
+      <div class="formula">N = k·T<sub>e</sub>·F·B<span class="cap">Incluye el ruido térmico y el que añade la propia electrónica (F)</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CONVERSOR (signature) ================= -->
+<section id="conversor">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">04</span><h2 class="sec-title">Conversor dB ⇄ adimensional</h2></div>
+    <p class="sec-desc">La herramienta que más vas a usar en todo el curso. Adimensional: multiplicación/división. Logarítmico (dB): suma/resta. Escribe un valor en cualquier lado — el otro se actualiza solo, con el paso a paso.</p>
+
+    <div class="converter">
+      <div class="converter-top">
+        <span style="font-family:var(--font-mono); font-size:11px; color:var(--text-dim);">MÓDULO 1 — RELACIONES (ganancia · pérdida · SNR · F)</span>
+        <div class="mode-switch" role="group" aria-label="Sentido de conversión">
+          <button class="mode-btn active" id="modeToDb" type="button">X → dB</button>
+          <button class="mode-btn" id="modeToLin" type="button">dB → X</button>
+        </div>
+      </div>
+      <div class="converter-body">
+        <div class="conv-io" id="inBox">
+          <label id="inLabel">Valor adimensional (X)</label>
+          <div class="inputrow"><input type="number" id="convInput" value="20" step="any"><span class="unit" id="inUnit">— sin unidades —</span></div>
+        </div>
+        <div class="conv-center"><span class="eq">=</span><span id="convFormulaMini">10·log₁₀(X)</span></div>
+        <div class="conv-io out" id="outBox">
+          <label id="outLabel">Valor en decibeles (Y)</label>
+          <div class="inputrow"><input type="number" id="convOutput" value="13.01" readonly><span class="unit">dB</span></div>
+        </div>
+      </div>
+      <div class="conv-steps" id="convSteps"></div>
+
+      <div class="ladder-wrap">
+        <div class="ladder-head">
+          <h4>Módulo 2 — Escalera de potencias (±30 dB por escalón)</h4>
+          <div class="ladder-inputs">
+            <input type="number" id="ladderVal" value="20" step="any" aria-label="Valor de potencia">
+            <select id="ladderUnit" aria-label="Unidad de potencia">
+              <option value="3">kW</option>
+              <option value="0" selected>W</option>
+              <option value="-3">mW</option>
+              <option value="-6">µW</option>
+              <option value="-9">nW</option>
+            </select>
+          </div>
+        </div>
+        <div class="ladder" id="ladderRows"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= EJERCICIOS ================= -->
+<section id="ejercicios">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">05</span><h2 class="sec-title">Tres ejercicios, paso a paso</h2></div>
+    <p class="sec-desc">Los mismos ejercicios de clase3, en orden de complejidad creciente. Haz clic en cada paso para revelarlo — intenta calcularlo tú antes de abrir.</p>
+
+    <div class="ex-tabs" role="tablist">
+      <button class="ex-tab active" data-ex="1">① SNR con ruido térmico</button>
+      <button class="ex-tab" data-ex="2">② Figura de ruido F</button>
+      <button class="ex-tab" data-ex="3">③ Sensibilidad (Couch 2.14)</button>
+    </div>
+
+    <!-- EX1 -->
+    <div class="ex-panel active" id="ex1">
+      <div class="ex-statement">Calcular la relación señal a ruido en un radio receptor que detecta una señal de interés de <b>−100 dBm</b>, con temperatura de <b>273 K</b>, en un canal con ancho de banda de <b>20 MHz</b>.</div>
+      <div class="stepper" data-group="1">
+        <div class="stepitem"><div class="stephead"><span class="num">1</span><span class="stitle">Convertir la señal de dBm a mW</span><span class="chev">▸</span></div>
+          <div class="stepbody"><div class="stepbody-in">
+            <p>Factor 10 porque dBm es unidad de potencia, no de voltaje.</p>
+            <div class="formula">S[mW] = 10^(−100/10) = 1×10⁻¹⁰ mW</div>
+          </div></div>
+        </div>
+        <div class="stepitem"><div class="stephead"><span class="num">2</span><span class="stitle">Calcular N₀ = kT (en W, luego mW)</span><span class="chev">▸</span></div>
+          <div class="stepbody"><div class="stepbody-in">
+            <div class="formula">N₀ = (1.37×10⁻²³)(273) = 3.74×10⁻²¹ W = 3.74×10⁻¹⁸ mW</div>
+          </div></div>
+        </div>
+        <div class="stepitem"><div class="stephead"><span class="num">3</span><span class="stitle">Multiplicar por el ancho de banda: N = N₀·B</span><span class="chev">▸</span></div>
+          <div class="stepbody"><div class="stepbody-in">
+            <p>N₀ es una densidad (W/Hz) — el ruido total depende de cuántos Hz de ancho tiene el canal.</p>
+            <div class="formula">N = (3.74×10⁻¹⁸)(20×10⁶) = 7.48×10⁻¹¹ mW</div>
+          </div></div>
+        </div>
+        <div class="stepitem"><div class="stephead"><span class="num">4</span><span class="stitle">SNR = S / N (adimensional) y en dB</span><span class="chev">▸</span></div>
+          <div class="stepbody"><div class="stepbody-in">
+            <div class="formula">SNR = (1×10⁻¹⁰)/(7.48×10⁻¹¹) = 1.33</div>
+            <div class="formula alt">SNR(dB) = 10·log₁₀(1.33) = 1.24 dB</div>
+          </div></div>
+        </div>
+      </div>
+      <div class="result-box"><span class="lbl">Resultado</span> SNR = 1.33 &nbsp;≈&nbsp; 1.24 dB — señal y ruido casi con la misma potencia: receptor al límite.</div>
+      <div class="ex-controls"><button type="button" data-action="open-all">Revelar todo</button><button type="button" data-action="close-all">Ocultar todo</button></div>
+    </div>
+
+    <!-- EX2 -->
+    <div class="ex-panel" id="ex2">
+      <div class="ex-statement">Señal de entrada del amplificador: <b>10 mW</b>. Ruido de entrada: <b>0.5 mW</b>. Señal de salida: <b>100 mW</b>. Ruido de salida: <b>10 mW</b>. Calcular SNR<sub>in</sub>, SNR<sub>out</sub> y F.</div>
+      <div class="stepper" data-group="2">
+        <div class="stepitem"><div class="stephead"><span class="num">1</span><span class="stitle">SNR de entrada</span><span class="chev">▸</span></div>
+          <div class="stepbody"><div class="stepbody-in"><div class="formula">SNR<sub>in</sub> = 10 / 0.5 = 20</div></div></div>
+        </div>
+        <div class="stepitem"><div class="stephead"><span class="num">2</span><span class="stitle">SNR de salida</span><span class="chev">▸</span></div>
+          <div class="stepbody"><div class="stepbody-in"><div class="formula">SNR<sub>out</sub> = 100 / 10 = 10</div></div></div>
+        </div>
+        <div class="stepitem"><div class="stephead"><span class="num">3</span><span class="stitle">Figura de ruido F</span><span class="chev">▸</span></div>
+          <div class="stepbody"><div class="stepbody-in">
+            <div class="formula">F = SNR<sub>in</sub> / SNR<sub>out</sub> = 20 / 10 = 2 &nbsp;( ≈ 3.01 dB )</div>
+          </div></div>
+        </div>
+        <div class="stepitem"><div class="stephead"><span class="num">4</span><span class="stitle">Leer el resultado: ¿qué hizo el amplificador?</span><span class="chev">▸</span></div>
+          <div class="stepbody"><div class="stepbody-in">
+            <p>Amplificó la señal ×10 (100/10) pero el ruido ×20 (10/0.5) — el doble. F no mide cuánto amplifica: mide cuánto empeora la calidad (SNR) al pasar por el dispositivo.</p>
+          </div></div>
+        </div>
+      </div>
+      <div class="result-box"><span class="lbl">Resultado</span> F = 2 &nbsp;≈&nbsp; 3.01 dB</div>
+      <div class="ex-controls"><button type="button" data-action="open-all">Revelar todo</button><button type="button" data-action="close-all">Ocultar todo</button></div>
+    </div>
+
+    <!-- EX3 -->
+    <div class="ex-panel" id="ex3">
+      <div class="ex-statement">Receptor con T₀=<b>290 K</b>, F=<b>8 dB</b>, demodulador que requiere SNR mínimo de <b>12 dB</b>, ancho de banda B=<b>5 kHz</b>. ¿Cuál es la sensibilidad del receptor?</div>
+      <div class="stepper" data-group="3">
+        <div class="stepitem"><div class="stephead"><span class="num">1</span><span class="stitle">Ruido total N, método logarítmico</span><span class="chev">▸</span></div>
+          <div class="stepbody"><div class="stepbody-in">
+            <p>N(dBm) = k(dBm·s/K) + T₀(dBK) + F(dB) + B(dBHz)</p>
+            <div class="formula">N = −198.6 + 10log(290) + 8 + 10log(5000) = −129.0 dBm</div>
+          </div></div>
+        </div>
+        <div class="stepitem"><div class="stephead"><span class="num">2</span><span class="stitle">Aplicar SNR mínimo → sensibilidad</span><span class="chev">▸</span></div>
+          <div class="stepbody"><div class="stepbody-in">
+            <div class="formula">S<sub>min</sub>(dBm) = SNR<sub>min</sub>(dB) + N(dBm) = 12 + (−129) = −117 dBm</div>
+          </div></div>
+        </div>
+        <div class="stepitem"><div class="stephead"><span class="num">3</span><span class="stitle">Verificación — método adimensional</span><span class="chev">▸</span></div>
+          <div class="stepbody"><div class="stepbody-in">
+            <div class="formula">F = 10^(8/10) = 6.31 &nbsp;·&nbsp; SNR<sub>min</sub> = 10^(12/10) = 15.84</div>
+            <div class="formula alt">N = kT₀FB = (1.37×10⁻²³)(290)(5000)(6.31) = 1.25×10⁻¹³ mW</div>
+          </div></div>
+        </div>
+        <div class="stepitem"><div class="stephead"><span class="num">4</span><span class="stitle">S_min lineal y su equivalente en dBm</span><span class="chev">▸</span></div>
+          <div class="stepbody"><div class="stepbody-in">
+            <div class="formula">S<sub>min</sub> = N × SNR<sub>min</sub> = 1.98×10⁻¹² mW → 10log(1.98×10⁻¹²) = −117.03 dBm ✓</div>
+            <p>Coincide con el método logarítmico (diferencia solo por redondeo) — por eso el método en dB es el estándar de la industria: evita exponentes tan extremos.</p>
+          </div></div>
+        </div>
+      </div>
+      <div class="result-box"><span class="lbl">Resultado</span> S<sub>min</sub> = −117 dBm</div>
+      <div class="ex-controls"><button type="button" data-action="open-all">Revelar todo</button><button type="button" data-action="close-all">Ocultar todo</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= RESUMEN ================= -->
+<section id="resumen">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">06</span><h2 class="sec-title">Hoja de referencia</h2></div>
+    <p class="sec-desc">Las ocho fórmulas que resuelven prácticamente cualquier ejercicio de esta clase.</p>
+    <div class="sheet">
+      <div class="sheet-row"><div class="sheet-cell f">N₀ = kT</div><div class="sheet-cell d">Potencia de ruido térmico por Hz. k = 1.37×10⁻²³ W·s/K = −198.6 dBm·s/K.</div></div>
+      <div class="sheet-row"><div class="sheet-cell f">N = N₀·B</div><div class="sheet-cell d">Potencia total de ruido en un ancho de banda B (Hz).</div></div>
+      <div class="sheet-row"><div class="sheet-cell f">SNR = S/N</div><div class="sheet-cell d">Relación señal a ruido, adimensional. En dB: 10·log₁₀(S/N).</div></div>
+      <div class="sheet-row"><div class="sheet-cell f">F = SNR<sub>in</sub>/SNR<sub>out</sub></div><div class="sheet-cell d">Figura de ruido. F=1 ideal; F&gt;1 real. En dB: resta de SNR en dB.</div></div>
+      <div class="sheet-row"><div class="sheet-cell f">N = kT<sub>e</sub>FB</div><div class="sheet-cell d">Ruido total de un receptor real (térmico + el que añade F).</div></div>
+      <div class="sheet-row"><div class="sheet-cell f">S<sub>min</sub> = SNR<sub>min</sub>·N</div><div class="sheet-cell d">Sensibilidad del receptor (lineal). En dB: suma en vez de producto.</div></div>
+      <div class="sheet-row"><div class="sheet-cell f">Y(dB) = 10·log₁₀(X)</div><div class="sheet-cell d">Adimensional → dB.</div></div>
+      <div class="sheet-row"><div class="sheet-cell f">X = 10^(Y/10)</div><div class="sheet-cell d">dB → adimensional. Inversa exacta de la anterior.</div></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+
+</footer>
+
+<script>
+(function(){
+  // ---------- Hero oscilloscope trace ----------
+  function buildTraces(){
+    var w=900,h=160,mid=80;
+    var sig="M0,"+mid;
+    var noi="M0,"+mid;
+    var pts=140;
+    var noiseVals=[];
+    for(var i=0;i<=pts;i++){
+      var x = (i/pts)*w;
+      var s = mid + Math.sin(i/6)*26 + Math.sin(i/17)*10;
+      sig += " L"+x.toFixed(1)+","+s.toFixed(1);
+      var n = s + (Math.random()-0.5)*46;
+      noi += " L"+x.toFixed(1)+","+n.toFixed(1);
+    }
+    document.getElementById('signalTrace').setAttribute('d',sig);
+    document.getElementById('noiseTrace').setAttribute('d',noi);
+  }
+  buildTraces();
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!reduceMotion){ setInterval(buildTraces, 1400); }
+
+  // ---------- Converter module 1 ----------
+  var modeToDb = document.getElementById('modeToDb');
+  var modeToLin = document.getElementById('modeToLin');
+  var convInput = document.getElementById('convInput');
+  var convOutput = document.getElementById('convOutput');
+  var inLabel = document.getElementById('inLabel');
+  var outLabel = document.getElementById('outLabel');
+  var inUnit = document.getElementById('inUnit');
+  var convFormulaMini = document.getElementById('convFormulaMini');
+  var convSteps = document.getElementById('convSteps');
+  var mode = 'toDb';
+
+  function fmt(n){
+    if(!isFinite(n)) return '—';
+    if(Math.abs(n) >= 1000 || (Math.abs(n) < 0.001 && n!==0)) return n.toExponential(3);
+    return (Math.round(n*1000)/1000).toString();
+  }
+
+  function renderConverter(){
+    var x = parseFloat(convInput.value);
+    if(mode==='toDb'){
+      inLabel.textContent = 'Valor adimensional (X)';
+      outLabel.textContent = 'Valor en decibeles (Y)';
+      inUnit.textContent = '— sin unidades —';
+      convFormulaMini.textContent = '10·log₁₀(X)';
+      if(isNaN(x) || x<=0){
+        convOutput.value=''; 
+        convSteps.innerHTML = '<div class="step">Ingresa un valor positivo (X debe ser mayor que 0 para poder aplicar el logaritmo).</div>';
+        return;
+      }
+      var y = 10*Math.log10(x);
+      convOutput.value = fmt(y);
+      convSteps.innerHTML =
+        '<div class="step">Y(dB) = 10 · log₁₀(X)</div>'+
+        '<div class="step">Y(dB) = 10 · log₁₀(<b>'+fmt(x)+'</b>)</div>'+
+        '<div class="step">Y(dB) = 10 × <b>'+fmt(Math.log10(x))+'</b></div>'+
+        '<div class="step">Y = <b>'+fmt(y)+' dB</b></div>';
+    } else {
+      inLabel.textContent = 'Valor en decibeles (Y)';
+      outLabel.textContent = 'Valor adimensional (X)';
+      inUnit.textContent = 'dB';
+      convFormulaMini.textContent = '10^(Y/10)';
+      if(isNaN(x)){ convOutput.value=''; convSteps.innerHTML=''; return; }
+      var xo = Math.pow(10, x/10);
+      convOutput.value = fmt(xo);
+      convSteps.innerHTML =
+        '<div class="step">X = 10^(Y/10)</div>'+
+        '<div class="step">X = 10^(<b>'+fmt(x)+'</b>/10)</div>'+
+        '<div class="step">X = 10^(<b>'+fmt(x/10)+'</b>)</div>'+
+        '<div class="step">X = <b>'+fmt(xo)+'</b> (adimensional)</div>';
+    }
+  }
+
+  modeToDb.addEventListener('click', function(){
+    mode='toDb'; modeToDb.classList.add('active'); modeToLin.classList.remove('active');
+    convInput.value = 20; renderConverter();
+  });
+  modeToLin.addEventListener('click', function(){
+    mode='toLin'; modeToLin.classList.add('active'); modeToDb.classList.remove('active');
+    convInput.value = 13.01; renderConverter();
+  });
+  convInput.addEventListener('input', renderConverter);
+  renderConverter();
+
+  // ---------- Ladder module ----------
+  var ladderVal = document.getElementById('ladderVal');
+  var ladderUnit = document.getElementById('ladderUnit');
+  var ladderRows = document.getElementById('ladderRows');
+  var units = [
+    {name:'kW', exp:3},
+    {name:'W', exp:0},
+    {name:'mW', exp:-3},
+    {name:'µW', exp:-6},
+    {name:'nW', exp:-9}
+  ];
+  var dbunits = ['dBk','dBW','dBm','dBµ','dBn'];
+
+  function fmtLin(n){
+    if(!isFinite(n)) return '—';
+    if(Math.abs(n) >= 100000 || (Math.abs(n) < 0.0001 && n!==0)) return n.toExponential(3);
+    return (Math.round(n*10000)/10000).toString();
+  }
+
+  function renderLadder(){
+    var v = parseFloat(ladderVal.value);
+    var baseExp = parseInt(ladderUnit.value,10);
+    ladderRows.innerHTML = '';
+    if(isNaN(v)){ return; }
+    // value in W = v * 10^baseExp
+    var valueInW = v * Math.pow(10, baseExp);
+    for(var i=0;i<units.length;i++){
+      var u = units[i];
+      var linVal = valueInW / Math.pow(10, u.exp);
+      var dbVal = 10*Math.log10(Math.abs(linVal)) * (linVal<0?NaN:1);
+      var isActive = (u.exp === baseExp);
+      var row = document.createElement('div');
+      row.className = 'lrow' + (isActive ? ' active' : '');
+      row.innerHTML =
+        '<span class="u">'+u.name+'</span>'+
+        '<span class="v">'+fmtLin(linVal)+'</span>'+
+        '<span class="du">'+dbunits[i]+'</span>'+
+        '<span class="dv">'+ (linVal>0 ? fmtLin(dbVal)+' dB' : '—') +'</span>';
+      ladderRows.appendChild(row);
+    }
+  }
+  ladderVal.addEventListener('input', renderLadder);
+  ladderUnit.addEventListener('change', renderLadder);
+  renderLadder();
+
+  // ---------- Exercise tabs ----------
+  var tabs = document.querySelectorAll('.ex-tab');
+  var panels = document.querySelectorAll('.ex-panel');
+  tabs.forEach(function(tab){
+    tab.addEventListener('click', function(){
+      tabs.forEach(function(t){t.classList.remove('active');});
+      panels.forEach(function(p){p.classList.remove('active');});
+      tab.classList.add('active');
+      document.getElementById('ex'+tab.getAttribute('data-ex')).classList.add('active');
+    });
+  });
+
+  // ---------- Steppers ----------
+  document.querySelectorAll('.stepitem').forEach(function(item){
+    var head = item.querySelector('.stephead');
+    var body = item.querySelector('.stepbody');
+    head.addEventListener('click', function(){
+      var isOpen = item.classList.contains('open');
+      if(isOpen){
+        item.classList.remove('open');
+        item.classList.add('done');
+        body.style.maxHeight = 0;
+      } else {
+        item.classList.add('open');
+        item.classList.add('done');
+        body.style.maxHeight = body.scrollHeight + 'px';
+      }
+    });
+  });
+
+  document.querySelectorAll('.ex-controls').forEach(function(ctrl){
+    var panel = ctrl.closest('.ex-panel');
+    ctrl.querySelector('[data-action="open-all"]').addEventListener('click', function(){
+      panel.querySelectorAll('.stepitem').forEach(function(item){
+        item.classList.add('open','done');
+        var body = item.querySelector('.stepbody');
+        body.style.maxHeight = body.scrollHeight + 'px';
+      });
+    });
+    ctrl.querySelector('[data-action="close-all"]').addEventListener('click', function(){
+      panel.querySelectorAll('.stepitem').forEach(function(item){
+        item.classList.remove('open');
+        var body = item.querySelector('.stepbody');
+        body.style.maxHeight = 0;
+      });
+    });
+  });
+
+  // ---------- Active nav highlight ----------
+  var sections = document.querySelectorAll('section[id]');
+  var navLinks = document.querySelectorAll('.chan-btn');
+  function onScroll(){
+    var pos = window.scrollY + 90;
+    var current = '';
+    sections.forEach(function(sec){
+      if(pos >= sec.offsetTop) current = sec.id;
+    });
+    navLinks.forEach(function(link){
+      link.classList.toggle('active', link.getAttribute('href') === '#'+current);
+    });
+  }
+  window.addEventListener('scroll', onScroll);
+  onScroll();
+
+  // ---------- Theme toggle (claro / oscuro) ----------
+  var root = document.documentElement;
+  var themeToggle = document.getElementById('themeToggle');
+  var themeIcon = themeToggle.querySelector('.theme-toggle-icon');
+  var themeLabel = themeToggle.querySelector('.theme-toggle-label');
+  var ICON_MOON = '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M13.2 9.1A5.6 5.6 0 0 1 6.9 2.8a5.6 5.6 0 1 0 6.3 6.3z"/></svg>';
+  var ICON_SUN = '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="8" cy="8" r="3.1"/><path d="M8 1.4v2M8 12.6v2M1.4 8h2M12.6 8h2M3.5 3.5l1.4 1.4M11.1 11.1l1.4 1.4M3.5 12.5l1.4-1.4M11.1 4.9l1.4-1.4"/></svg>';
+
+  function applyTheme(theme){
+    if(theme === 'light'){
+      root.setAttribute('data-theme','light');
+      themeIcon.innerHTML = ICON_SUN;
+      themeLabel.textContent = 'Claro';
+      themeToggle.setAttribute('aria-pressed','true');
+    } else {
+      root.setAttribute('data-theme','dark');
+      themeIcon.innerHTML = ICON_MOON;
+      themeLabel.textContent = 'Oscuro';
+      themeToggle.setAttribute('aria-pressed','false');
+    }
+  }
+
+  var savedTheme = null;
+  try{ savedTheme = localStorage.getItem('ruido-theme'); }catch(e){}
+  if(!savedTheme){
+    savedTheme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
+  }
+  applyTheme(savedTheme);
+
+  themeToggle.addEventListener('click', function(){
+    var current = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    applyTheme(current);
+    try{ localStorage.setItem('ruido-theme', current); }catch(e){}
+  });
+})();
+</script>
+</body>
+</html>
